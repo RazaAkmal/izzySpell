@@ -12,6 +12,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ['var(--font-pally)', 'sans-serif'],
+        display: ['var(--font-pally)', 'sans-serif'],
       },
       colors: {
         background: "var(--background)",
@@ -38,8 +39,24 @@ const config: Config = {
        // Darker brand green: white text on it passes WCAG AA contrast (4.9:1)
        deepGreen:'#3B7A05',
        // Text on lightGreen tiles (7:1)
-       inkGreen:'#073B30'
-       
+       inkGreen:'#073B30',
+       // The theme remaps 'white' to #F1F7FF, so landing surfaces use paper for pure white
+       paper:'#FFFFFF',
+       // Playful landing palette: each colour has a darker "toy" edge for chunky shadows
+       lp:{
+         sky:'#4FB4FE', navy:'#13235B', cream:'#FFF8EC',
+         yellow:'#FFC93C', yellowDark:'#D99A00',
+         orange:'#FF9A4D', orangeDark:'#D9631A',
+         pink:'#FF7AB6', pinkDark:'#D93F86',
+         green:'#4ADE8A', greenDark:'#1FA35A',
+         purple:'#B39BFF', purpleDark:'#7C5BE0',
+         teal:'#4FD8E8', tealDark:'#1BA3B4',
+         blue:'#1F6FE5', blueDark:'#1450B0',
+       },
+      },
+      transitionTimingFunction: {
+        // Weighted deceleration used for all landing page motion
+        brand: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       backgroundImage: {
         'login-background': "url('/images/login_background.svg')",
