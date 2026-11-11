@@ -107,3 +107,20 @@ export function SectionHeading({
     </div>
   );
 }
+
+/** Row of cream scallops, used where a coloured band meets the cream page. Flip it for a top edge. */
+export function Scallop({ className, flip = false }: { className?: string; flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 1440 48"
+      preserveAspectRatio="none"
+      className={cn("absolute inset-x-0 h-8 w-full md:h-12", flip && "rotate-180", className)}
+      aria-hidden="true"
+    >
+      <path
+        d="M0 48V24c60 0 60-24 120-24s60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24v24z"
+        fill="#FFF8EC"
+      />
+    </svg>
+  );
+}

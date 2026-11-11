@@ -2,7 +2,7 @@ import Image from "next/image";
 import { GameController, SpeakerHigh, Student } from "@phosphor-icons/react/dist/ssr";
 import Parallax from "./Parallax";
 import SpellGame from "./SpellGame";
-import { PrimaryCta, CTA_NOTE, Sticker } from "./ui";
+import { PrimaryCta, CTA_NOTE, Scallop, Sticker } from "./ui";
 
 const FACTS = [
   { icon: Student, label: "Ages 6 to 12" },
@@ -106,12 +106,7 @@ export default function LandingHero() {
         </div>
 
         {/* Scalloped edge into the cream page */}
-        <svg viewBox="0 0 1440 48" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-8 w-full md:h-12" aria-hidden="true">
-          <path
-            d="M0 48V24c60 0 60-24 120-24s60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24 60-24 120-24 60 24 120 24v24z"
-            fill="#FFF8EC"
-          />
-        </svg>
+        <Scallop className="bottom-0" />
       </section>
     </Parallax>
   );
