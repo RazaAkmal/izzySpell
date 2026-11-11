@@ -1,35 +1,20 @@
-import React from "react";
+import type { Metadata } from "next";
+import AuthShell, { FooterLink } from "@/components/auth/AuthShell";
 import ForgotPasswordForm from "./ForgotPasswordForm";
-import Link from "next/link";
-import Image from "next/image";
 
-export default function LoginPage() {
+export const metadata: Metadata = { title: "Forgot password | IzzySpell" };
+
+export default function ForgotPasswordPage() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-login-background bg-cover bg-center p-4">
-      <div className="bg-lightBlue flex flex-col items-center rounded-3xl shadow-lg p-10 max-w-screen-md w-full z-10">
-      <div className="relative flex items-center h-20 w-72 overflow-hidden">
-          <Image
-            src="/images/izzyLogo.svg"
-            alt="Logo"
-            width={300}
-            height={40}
-            className="mx-auto"
-          />
-        </div>
-        <p className="text-center text-blue font-bold text-3xl mb-6">
-          Forgot Password
-        </p>
-        <ForgotPasswordForm />
-        <p className="mt-4 text-center text-purple text-sm">
-          Don’t have an account yet?{" "}
-          <Link
-            href="/signup"
-            className="font-bold hover:underline"
-          >
-            Sign up
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell
+      sticker="No worries"
+      title="Forgot your password?"
+      intro="Enter your username and we'll email a reset link to the grown up on the account."
+      greeting="It happens to everyone. Let's get you back in!"
+      character="forgot"
+      footer={<FooterLink prompt="Remembered it?" href="/sign-in" label="Log in" />}
+    >
+      <ForgotPasswordForm />
+    </AuthShell>
   );
 }

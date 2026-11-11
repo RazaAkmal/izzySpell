@@ -1,7 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
+import { LinkBreak } from "@phosphor-icons/react/dist/ssr";
+import AuthShell, { FooterLink } from "@/components/auth/AuthShell";
+import { authFocusRing } from "@/components/auth/styles";
+import { cn } from "@/lib/utils";
 import ResetPasswordForm from "./ResetPasswordForm";
 
 // The URL carries a one-time reset token: keep it out of search engines and out of
@@ -21,38 +24,30 @@ export default async function ResetPasswordPage({
   const token = typeof raw === "string" ? raw : "";
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-login-background bg-cover bg-center p-4">
-      <div className="bg-lightBlue flex flex-col items-center rounded-3xl shadow-lg p-10 max-w-screen-md w-full z-10">
-        <div className="relative flex items-center h-20 w-72 overflow-hidden">
-          <Image
-            src="/images/izzyLogo.svg"
-            alt="Logo"
-            width={300}
-            height={40}
-            className="mx-auto"
-          />
-        </div>
-        <p className="text-center text-blue font-bold text-3xl mb-6">
-          Set New Password
-        </p>
-        {token ? (
-          <ResetPasswordForm token={token} />
-        ) : (
-          <p className="text-center text-darkBlue">
-            This reset link is missing its code. Please{" "}
-            <Link href="/forgot-password" className="font-bold underline">
-              request a new reset link
-            </Link>
-            .
-          </p>
-        )}
-        <p className="mt-4 text-center text-purple text-sm">
-          Remembered it?{" "}
-          <Link href="/sign-in" className="font-bold hover:underline">
-            Log in
+    <AuthShell
+      sticker="Almost there"
+      title="Choose a new password"
+      intro={token ? "Pick something easy for you to remember and hard for others to guess." : undefined}
+      greeting={token ? "A fresh password, coming right up!" : "Hmm, that link looks broken."}
+      character="reset"
+      footer={<FooterLink prompt="Remembered it?" href="/sign-in" label="Log in" />}
+    >
+      {token ? (
+        <ResetPasswordForm token={token} />
+      ) : (
+        <div className="flex flex-col items-center gap-4 rounded-2xl bg-lp-cream p-6 text-center">
+          <span className="lp-chunk flex h-16 w-16 items-center justify-center rounded-full bg-lp-orange text-lp-navy [--edge:theme(colors.lp.orangeDark)]">
+            <LinkBreak size={32} weight="duotone" aria-hidden="true" />
+          </span>
+          <p className="body-6 text-lp-navy/80">This reset link is missing its code. Request a new one and use the link from the latest email.</p>
+          <Link
+            href="/forgot-password"
+            className={cn("rounded-full px-3 py-2 button-sm text-lp-blueDark underline underline-offset-2", authFocusRing)}
+          >
+            Request a new reset link
           </Link>
-        </p>
-      </div>
-    </div>
+        </div>
+      )}
+    </AuthShell>
   );
 }

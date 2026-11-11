@@ -115,6 +115,17 @@
 }
 .lp-drag { animation: lp-drag 3.6s var(--lp-out) infinite; }
 
+/* Mascot eyes: lids drop for blinks and closed moods, pupils glide after the pointer */
+.lp-lid { transform: translateY(-104%); transform-box: fill-box; transition: transform 90ms ease-in; }
+.lp-eyes[data-blink] .lp-lid,
+.lp-eyes[data-closed] .lp-lid { transform: none; }
+.lp-lash { opacity: 0; transition: opacity 60ms; }
+.lp-eyes[data-blink] .lp-lash,
+.lp-eyes[data-closed] .lp-lash { opacity: 1; transition-delay: 50ms; }
+.lp-iris { transition: transform 160ms var(--lp-out); }
+.lp-pupil { transform-box: fill-box; transform-origin: center; transition: transform 200ms var(--lp-out); }
+.lp-eyes[data-mood="oops"] .lp-pupil { transform: scale(0.7); }
+
 @media (prefers-reduced-motion: reduce) {
   .lp *,
   .lp *::before,

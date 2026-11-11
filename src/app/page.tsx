@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { poppins } from "@/lib/fonts";
 import LandingNav from "@/components/landing/LandingNav";
 import LandingHero from "@/components/landing/LandingHero";
 import WordMarquee from "@/components/landing/WordMarquee";
@@ -13,9 +13,6 @@ import FaqSection, { FAQS } from "@/components/landing/FaqSection";
 import FinalCta from "@/components/landing/FinalCta";
 import LandingFooter from "@/components/landing/LandingFooter";
 import "@/components/landing/landing.css";
-
-// Headings use the brand's rounded Pally (font-display); body copy uses Poppins for easy reading.
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
 
 const title = "IzzySpell: spelling practice games for kids ages 6 to 12";
 const description =

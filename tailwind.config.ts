@@ -59,7 +59,6 @@ const config: Config = {
         brand: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       backgroundImage: {
-        'login-background': "url('/images/login_background.svg')",
         'dashboard-background': "url('/images/BackgroundBlue.png')",
         'profile-background': "url('/images/ProfileBackground.png')",
       },
