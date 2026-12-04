@@ -1,15 +1,17 @@
 "use client";
-import CustomButton from "@/components/HeadlessButton";
-import InputField from "@/components/Input";
 import { ResetPasswordFormValues } from "@/lib/defination";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
-import PasswordToggleButton from "@/components/PasswordToggleButton";
-import { AUTH_MESSAGES, passwordSchema, zodFieldRule } from "@/lib/authValidation";
+import { AuthSubmit, FormAlert, PasswordField, StrengthMeter } from "@/components/auth/fields";
+import { useMascot } from "@/components/auth/mascot";
+import { AUTH_MESSAGES, PASSWORD_MIN_LENGTH, passwordSchema, zodFieldRule } from "@/lib/authValidation";
 
 // Step 2 of resetting a password: choose a new one using the token from the email link.
+// One field with a show/hide toggle; the API still receives the confirm value.
+
+type ResetFields = Pick<ResetPasswordFormValues, "password">;
 
 const ResetPasswordForm = ({ token }: { token: string }) => {
   const {
@@ -17,20 +19,20 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
     handleSubmit,
     formState: { errors },
     watch,
-  } = useForm<ResetPasswordFormValues>();
+  } = useForm<ResetFields>();
   const password = watch("password");
   const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const setMood = useMascot();
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [linkInvalid, setLinkInvalid] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const submitForm = async (data: ResetPasswordFormValues) => {
+  const submitForm = async (data: ResetFields) => {
     setLoading(true);
     setErrorMessage(null);
     setLinkInvalid(false);
+    setMood("thinking");
     try {
       const response = await fetch("/api/auth/resetPassword", {
         method: "POST",
@@ -40,7 +42,7 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
         body: JSON.stringify({
           token,
           password: data.password,
-          confirmPassword: data.confirmPassword,
+          confirmPassword: data.password,
         }),
       });
       const result = await response.json().catch(() => ({}));
@@ -48,9 +50,11 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
         if (result.error === AUTH_MESSAGES.resetLinkInvalid) setLinkInvalid(true);
         throw new Error(result.error || "Password reset failed");
       }
-      setSuccessMessage(`${result.message} Redirecting to login...`);
+      setSuccessMessage(`${result.message} Taking you to log in...`);
+      setMood("cheer");
       setTimeout(() => router.push(`/sign-in`), 2500);
     } catch (error) {
+      setMood("oops");
       setErrorMessage(
         error instanceof TypeError
           ? "Couldn't reach the server. Please check your connection and try again."
@@ -63,61 +67,34 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(submitForm)}
-      className="space-y-4 w-full flex flex-col items-center"
-    >
-      <div className="relative w-full max-w-md">
-        <InputField
-          id="password"
-          register={register}
-          errors={errors}
-          fieldName="password"
-          type={showPassword ? "text" : "password"}
-          requiredValue={true}
-          placeholder="New Password"
-          className="pr-10"
-          rules={{
+    <form onSubmit={handleSubmit(submitForm, () => setMood("oops"))} noValidate className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <PasswordField
+          label="New password"
+          autoComplete="new-password"
+          registration={register("password", {
             // Same rules as the server (src/lib/authValidation.ts)
             validate: zodFieldRule(passwordSchema),
-          }}
+          })}
+          error={errors.password}
         />
-        <PasswordToggleButton show={showPassword} onClick={() => setShowPassword((v) => !v)} />
-      </div>
-      <div className="relative w-full max-w-md">
-        <InputField
-          id="confirmPassword"
-          register={register}
-          errors={errors}
-          fieldName="confirmPassword"
-          type={showConfirmPassword ? "text" : "password"}
-          requiredValue={true}
-          placeholder="Confirm New Password"
-          className="pr-10"
-          rules={{
-            validate: (value: string) =>
-              value === password || AUTH_MESSAGES.passwordsDoNotMatch,
-          }}
-        />
-        <PasswordToggleButton show={showConfirmPassword} onClick={() => setShowConfirmPassword((v) => !v)} />
+        <StrengthMeter password={password} minLength={PASSWORD_MIN_LENGTH} />
       </div>
       {errorMessage && (
-        <p className="text-red-500 mt-2 text-center">
+        <FormAlert>
           {errorMessage}
           {linkInvalid && (
             <>
               {" "}
-              <Link href="/forgot-password" className="font-bold underline">
+              <Link href="/forgot-password" className="font-semibold underline">
                 Request a new link
               </Link>
             </>
           )}
-        </p>
+        </FormAlert>
       )}
-      {successMessage && <p className="text-green mt-2 text-center">{successMessage}</p>}
-      <div className="w-full max-w-md px-4">
-        <CustomButton type="submit" label="Reset Password" fullWidth loading={loading} disabled={!!successMessage} />
-      </div>
+      {successMessage && <FormAlert tone="success">{successMessage}</FormAlert>}
+      <AuthSubmit label="Save new password" loadingLabel="Saving" loading={loading} disabled={!!successMessage} />
     </form>
   );
 };

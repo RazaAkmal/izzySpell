@@ -1,49 +1,69 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { poppins } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
+import { SkyBackdrop, SkyHeader } from "@/components/landing/sky";
+import { authFocusRing } from "@/components/auth/styles";
 import DraftBanner from "./DraftBanner";
 import { CONSENT_VERSION } from "@/lib/consent";
+import "@/components/landing/landing.css";
 
-// Shared layout for /terms and /privacy: same look as the sign-in pages
-// (background, logo, rounded light card), readable on phones.
+const footerLink = cn("rounded-md hover:underline", authFocusRing);
+
+// Shared layout for /terms and /privacy: the same sky world as the sign in
+// pages, with the text on a white card that stays readable on phones.
 export default function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex justify-center min-h-screen bg-login-background bg-cover bg-center p-3 sm:p-6">
-      <div className="bg-lightBlue rounded-3xl shadow-lg p-5 sm:p-10 max-w-screen-md w-full my-4 z-10">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <Link href="/" className="text-purple font-bold hover:underline text-sm sm:text-base">
-            &larr; Back
-          </Link>
-          <Link href="/" className="relative flex items-center h-12 w-40 sm:w-52 overflow-hidden">
-            <Image src="/images/izzyLogo.svg" alt="IzzySpell" width={208} height={48} className="mx-auto" />
-          </Link>
-        </div>
-        <DraftBanner />
-        <h1 className="text-center text-blue font-bold text-2xl sm:text-3xl mb-1">{title}</h1>
-        {/* Same version string that is stored with each account's consent */}
-        <p className="text-center text-sm text-darkBlue mb-6">Last updated: {CONSENT_VERSION}</p>
-        <div className="space-y-5 text-darkBlue text-sm sm:text-base leading-relaxed">{children}</div>
-        <footer className="mt-8 pt-4 border-t border-darkBlue/20 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs sm:text-sm text-darkBlue">
-          <Link href="/" className="hover:underline">Home</Link>
-          <Link href="/privacy" className="hover:underline">Privacy Policy</Link>
-          <Link href="/terms" className="hover:underline">Terms of Service</Link>
-          <span>&copy; {new Date().getFullYear()} IzzySpell</span>
-        </footer>
-      </div>
+    <div className={cn(poppins.className, "lp relative min-h-screen overflow-hidden bg-lp-sky text-lp-navy")}>
+      <SkyBackdrop />
+      <SkyHeader />
+
+      <main className="relative z-10 mx-auto max-w-3xl px-4 pb-32 pt-8 md:px-8 md:pb-48">
+        <article className="lp-chunk flex flex-col gap-6 rounded-3xl bg-paper p-6 [--edge:theme(colors.lp.blueDark)] md:p-10">
+          <DraftBanner />
+          <header className="flex flex-col items-center gap-1 text-center">
+            <h1 className="font-display heading-3 text-lp-navy">{title}</h1>
+            {/* Same version string that is stored with each account's consent */}
+            <p className="caption-2 text-lp-navy/70">Last updated: {CONSENT_VERSION}</p>
+          </header>
+          <LegalBody>{children}</LegalBody>
+          <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t-2 border-lp-navy/10 pt-4 caption-1 text-lp-navy/80">
+            <Link href="/" className={footerLink}>Home</Link>
+            <Link href="/privacy" className={footerLink}>Privacy Policy</Link>
+            <Link href="/terms" className={footerLink}>Terms of Service</Link>
+            <span>&copy; {new Date().getFullYear()} IzzySpell</span>
+          </footer>
+        </article>
+      </main>
     </div>
   );
 }
 
+/** Text styles for the legal sections, shared by the pages and the sign up pop-up. */
+export function LegalBody({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-col gap-6 text-lp-navy body-6 leading-relaxed [&_li]:marker:text-lp-blue">{children}</div>;
+}
+
 // A fact that must be filled in before publishing; rendered highlighted on purpose
 export function Placeholder({ children }: { children: React.ReactNode }) {
-  return <mark className="bg-yellow-200 text-darkGray rounded px-1 font-semibold">{children}</mark>;
+  return <mark className="rounded bg-lp-yellow/50 px-1 font-semibold text-lp-navy">{children}</mark>;
+}
+
+// Cross link between the legal texts; plain bold text when shown in a pop-up
+export function LegalLink({ href, inline, children }: { href: string; inline?: boolean; children: React.ReactNode }) {
+  if (inline) return <strong className="font-semibold">{children}</strong>;
+  return (
+    <Link href={href} className={cn("rounded font-semibold text-lp-blueDark underline underline-offset-2 hover:text-lp-navy", authFocusRing)}>
+      {children}
+    </Link>
+  );
 }
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-lg sm:text-xl font-bold text-purple mb-2">{title}</h2>
-      <div className="space-y-2">{children}</div>
+      <h2 className="mb-2 font-display heading-6 text-lp-navy">{title}</h2>
+      <div className="flex flex-col gap-2">{children}</div>
     </section>
   );
 }

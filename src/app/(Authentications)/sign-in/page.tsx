@@ -1,41 +1,38 @@
-import React, { Suspense } from "react";
-import Image from "next/image";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import AuthShell, { FooterLink } from "@/components/auth/AuthShell";
 import LoginForm from "./LoginForm";
-import Link from "next/link";
+
+export const metadata: Metadata = { title: "Log in | IzzySpell" };
+
+/** Skeleton shaped like the form while search params load. */
+function LoginFormSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <div className="h-5 w-24 animate-pulse rounded-md bg-lp-navy/10" />
+          <div className="h-11 animate-pulse rounded-2xl bg-lp-navy/5" />
+        </div>
+      ))}
+      <div className="h-12 animate-pulse rounded-full bg-lp-yellow/40" />
+    </div>
+  );
+}
 
 export default function LoginPage() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-login-background bg-cover bg-center p-4">
-      <div className="bg-lightBlue flex flex-col items-center rounded-3xl shadow-lg p-10 max-w-screen-md w-full z-10">
-        <div className="relative flex items-center h-20 w-72 overflow-hidden">
-          <Image
-            src="/images/izzyLogo.svg"
-            alt="Logo"
-            width={300}
-            height={40}
-            priority={true}
-            className="mx-auto"
-          />
-        </div>
-        <div className="relative flex items-center h-20 w-72 overflow-hidden">
-          <Image
-            src="/images/titles/LoginTitle.svg"
-            alt="User avatar"
-            width={250}
-            height={40}
-            className="mx-auto"
-          />
-        </div>
-        <Suspense fallback={<div>Loading...</div>}>
-          <LoginForm />
-        </Suspense>
-        <p className="mt-4 text-center text-purple text-md">
-          Don&apos;t have an account yet?{" "}
-          <Link href="/signup" className="font-bold hover:underline">
-            Sign up
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell
+      sticker="Welcome back"
+      title="Log in to IzzySpell"
+      intro="Pick up right where you left off."
+      greeting="Welcome back! Your words are waiting."
+      character="signin"
+      footer={<FooterLink prompt="New to IzzySpell?" href="/signup" label="Create an account" />}
+    >
+      <Suspense fallback={<LoginFormSkeleton />}>
+        <LoginForm />
+      </Suspense>
+    </AuthShell>
   );
 }
