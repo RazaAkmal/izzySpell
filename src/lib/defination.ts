@@ -61,6 +61,6 @@ export const responseSchema = z.object({
     Options: z.array(z.string()).length(4),
     Answer: z.string()
   })),
-  GroupedWords: z.record(z.array(z.string())),
+  GroupedWords: z.record(z.string(), z.array(z.string())),
   SightWords: z.array(z.string())
 });

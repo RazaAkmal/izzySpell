@@ -42,7 +42,7 @@ const HAS_LETTER = /\p{L}/u;
 export const utf8ByteLength = (value: string) => new TextEncoder().encode(value).length;
 
 export const usernameSchema = z
-  .string({ required_error: AUTH_MESSAGES.usernameRequired, invalid_type_error: AUTH_MESSAGES.usernameRequired })
+  .string({ error: AUTH_MESSAGES.usernameRequired })
   .trim()
   .min(1, AUTH_MESSAGES.usernameRequired)
   .min(USERNAME_MIN_LENGTH, AUTH_MESSAGES.usernameTooShort)
@@ -51,7 +51,7 @@ export const usernameSchema = z
   .refine((value) => HAS_LETTER.test(value), AUTH_MESSAGES.usernameAllNumbers);
 
 export const passwordSchema = z
-  .string({ required_error: AUTH_MESSAGES.passwordRequired, invalid_type_error: AUTH_MESSAGES.passwordRequired })
+  .string({ error: AUTH_MESSAGES.passwordRequired })
   .min(1, AUTH_MESSAGES.passwordRequired)
   .min(PASSWORD_MIN_LENGTH, AUTH_MESSAGES.passwordTooShort)
   .refine((value) => utf8ByteLength(value) <= PASSWORD_MAX_BYTES, AUTH_MESSAGES.passwordTooLong);
@@ -60,14 +60,14 @@ export const passwordSchema = z
 // The sign-up format rules are not applied, so accounts created before these rules
 // can still reset their password.
 export const existingUsernameSchema = z
-  .string({ required_error: AUTH_MESSAGES.usernameRequired, invalid_type_error: AUTH_MESSAGES.usernameRequired })
+  .string({ error: AUTH_MESSAGES.usernameRequired })
   .trim()
   .min(1, AUTH_MESSAGES.usernameRequired);
 
 // Account email (stored in users.parent_email): trimmed and lower-cased; stored that
 // way. Not unique (one person can have several accounts).
 export const emailSchema = z
-  .string({ required_error: AUTH_MESSAGES.parentEmailRequired, invalid_type_error: AUTH_MESSAGES.parentEmailRequired })
+  .string({ error: AUTH_MESSAGES.parentEmailRequired })
   .trim()
   .toLowerCase()
   .min(1, AUTH_MESSAGES.parentEmailRequired)
@@ -79,39 +79,33 @@ export const normalizeEmail = (value: unknown) => (typeof value === "string" ? v
 
 // The consent checkbox must be literally `true`
 export const acceptedTermsSchema = z.literal(true, {
-  errorMap: () => ({ message: AUTH_MESSAGES.termsRequired }),
+  error: AUTH_MESSAGES.termsRequired,
 });
 
 // Raw reset token from the emailed link: 32 random bytes as base64url = 43 characters.
 // Any problem with it gets the single "invalid or expired" message.
 export const RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const resetTokenSchema = z
-  .string({ required_error: AUTH_MESSAGES.resetLinkInvalid, invalid_type_error: AUTH_MESSAGES.resetLinkInvalid })
+  .string({ error: AUTH_MESSAGES.resetLinkInvalid })
   .regex(RESET_TOKEN_PATTERN, AUTH_MESSAGES.resetLinkInvalid);
 
-const confirmPasswordField = z.string({
-  required_error: AUTH_MESSAGES.passwordsDoNotMatch,
-  invalid_type_error: AUTH_MESSAGES.passwordsDoNotMatch,
-});
+const confirmPasswordField = z.string({ error: AUTH_MESSAGES.passwordsDoNotMatch });
 
 export const signupSchema = z
   .object({
     name: usernameSchema,
     parentEmail: emailSchema,
-    confirmParentEmail: z.string({
-      required_error: AUTH_MESSAGES.parentEmailsDoNotMatch,
-      invalid_type_error: AUTH_MESSAGES.parentEmailsDoNotMatch,
-    }),
+    confirmParentEmail: z.string({ error: AUTH_MESSAGES.parentEmailsDoNotMatch }),
     password: passwordSchema,
     confirmPassword: confirmPasswordField,
     acceptedTerms: acceptedTermsSchema,
   })
   .superRefine((data, ctx) => {
     if (normalizeEmail(data.confirmParentEmail) !== data.parentEmail) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: AUTH_MESSAGES.parentEmailsDoNotMatch, path: ["confirmParentEmail"] });
+      ctx.addIssue({ code: "custom", message: AUTH_MESSAGES.parentEmailsDoNotMatch, path: ["confirmParentEmail"] });
     }
     if (data.password !== data.confirmPassword) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: AUTH_MESSAGES.passwordsDoNotMatch, path: ["confirmPassword"] });
+      ctx.addIssue({ code: "custom", message: AUTH_MESSAGES.passwordsDoNotMatch, path: ["confirmPassword"] });
     }
   });
 
@@ -144,7 +138,7 @@ export const firstErrorMessage = (error: z.ZodError) => {
 
 // react-hook-form `validate` rule backed by a zod schema: true when valid,
 // otherwise the first error message (shown under the field as before).
-export const zodFieldRule = (schema: z.ZodTypeAny) => (value: unknown) => {
+export const zodFieldRule = (schema: z.ZodType) => (value: unknown) => {
   const result = schema.safeParse(value);
   return result.success || (result.error.issues[0]?.message ?? AUTH_MESSAGES.invalidRequest);
 };
@@ -161,10 +155,7 @@ const PARENT_EMAIL_FIELDS = ["parentEmail", "confirmParentEmail", "acceptedTerms
 export const parentEmailAdditionSchema = z
   .object({
     parentEmail: emailSchema,
-    confirmParentEmail: z.string({
-      required_error: AUTH_MESSAGES.parentEmailsDoNotMatch,
-      invalid_type_error: AUTH_MESSAGES.parentEmailsDoNotMatch,
-    }),
+    confirmParentEmail: z.string({ error: AUTH_MESSAGES.parentEmailsDoNotMatch }),
     acceptedTerms: acceptedTermsSchema,
   })
   .refine((d) => normalizeEmail(d.confirmParentEmail) === d.parentEmail, {
