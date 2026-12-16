@@ -31,7 +31,7 @@ export const PROFILE_MESSAGES = {
 
 const nameField = (required: string, tooLong: string) =>
   z
-    .string({ required_error: required, invalid_type_error: required })
+    .string({ error: required })
     .trim()
     .min(1, required)
     .max(NAME_MAX_LENGTH, tooLong);
@@ -40,10 +40,10 @@ export const firstNameSchema = nameField(PROFILE_MESSAGES.firstNameRequired, PRO
 export const lastNameSchema = nameField(PROFILE_MESSAGES.lastNameRequired, PROFILE_MESSAGES.lastNameTooLong);
 
 export const ageSchema = z.enum(AGE_OPTIONS, {
-  errorMap: () => ({ message: PROFILE_MESSAGES.ageInvalid }),
+  error: PROFILE_MESSAGES.ageInvalid,
 });
 export const gradeSchema = z.enum(GRADE_OPTIONS, {
-  errorMap: () => ({ message: PROFILE_MESSAGES.gradeInvalid }),
+  error: PROFILE_MESSAGES.gradeInvalid,
 });
 
 // Unknown keys (e.g. card fields sent by an old client) are stripped by zod,
@@ -56,20 +56,20 @@ export const profileSchema = z.object(
     grade: gradeSchema,
     // Optional: omitted = leave the stored image unchanged; "" = no image
     profileImage: z
-      .string({ invalid_type_error: PROFILE_MESSAGES.profileImageInvalid })
+      .string({ error: PROFILE_MESSAGES.profileImageInvalid })
       .trim()
       .max(PROFILE_IMAGE_MAX_LENGTH, PROFILE_MESSAGES.profileImageInvalid)
       .nullable()
       .optional(),
   },
-  { required_error: PROFILE_MESSAGES.invalidRequest, invalid_type_error: PROFILE_MESSAGES.invalidRequest }
+  { error: PROFILE_MESSAGES.invalidRequest }
 );
 
 // Request body of PUT /api/auth/updateProfile: { data: {...profile} }.
 // Any other top-level keys (the form also sends userId) are ignored.
 export const updateProfileBodySchema = z.object(
   { data: profileSchema },
-  { required_error: PROFILE_MESSAGES.invalidRequest, invalid_type_error: PROFILE_MESSAGES.invalidRequest }
+  { error: PROFILE_MESSAGES.invalidRequest }
 );
 
 export const firstProfileError = (error: z.ZodError) =>
