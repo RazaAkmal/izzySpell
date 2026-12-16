@@ -64,6 +64,23 @@ const RESET_EYES: EyeSpec = {
   skin: ["#F6DC12", "#FDE81A"],
 };
 
+const HERO_EYES: EyeSpec = {
+  eyes: [
+    // Whole shaded eyeball, not just its lit side, so none of the painted eye peeks out
+    { cx: 404, cy: 409, rx: 70, ry: 70, iris: 40 },
+    { cx: 591, cy: 446.5, rx: 71, ry: 70, iris: 40 },
+  ],
+  sclera: ["#EFE8E6", "#C9BCC8"],
+  irisColor: "#7A2AA6",
+  pupilColor: "#2E1834",
+  outline: "#8E1F68",
+  skin: ["#F062AE", "#DC54A2"],
+};
+
+const SHIELD = { src: "/images/LandingPage/credibility-img-1.png", w: 299, h: 299 };
+const ROCKET = { src: "/images/LandingPage/3d/rocket.png", w: 579, h: 717 };
+const HERO = { src: "/images/LandingPage/hero-character.png", w: 1024, h: 1024, eyes: HERO_EYES };
+
 // One character per page, picked to match what the page is for.
 const CHARACTERS = {
   // Settled in with a tablet: back to practicing
@@ -73,7 +90,13 @@ const CHARACTERS = {
   // Pointing the way back in
   forgot: { src: "/images/LandingPage/3d/anima-1.png", w: 1002, h: 870, eyes: FORGOT_EYES },
   // Waving hello to a fresh password, with a safety shield
-  reset: { src: "/images/LandingPage/3d/anima-2.png", w: 705, h: 831, badge: "/images/LandingPage/credibility-img-1.png", eyes: RESET_EYES },
+  reset: { src: "/images/LandingPage/3d/anima-2.png", w: 705, h: 831, badge: SHIELD, eyes: RESET_EYES },
+  // The landing page's pink guide welcomes new spellers through setup
+  profile: HERO,
+  // ...keeps a shield beside it while plans and payment are shown
+  plan: { ...HERO, badge: SHIELD },
+  // ...and blasts off when everything is ready
+  ready: { ...HERO, badge: ROCKET },
 } as const;
 export type Character = keyof typeof CHARACTERS;
 
@@ -173,11 +196,11 @@ export function AuthMascot({ size = "lg", className }: { size?: "sm" | "lg"; cla
         </div>
         {"badge" in art && (
           <Image
-            src={art.badge}
+            src={art.badge.src}
             alt=""
-            width={299}
-            height={299}
-            className={cn("lp-float-slow absolute right-0 top-0", size === "lg" ? "w-20" : "w-8")}
+            width={art.badge.w}
+            height={art.badge.h}
+            className={cn("lp-float-slow absolute right-0 top-0 h-auto", size === "lg" ? "w-20" : "w-8")}
             style={{ ["--r" as string]: "10deg" }}
             sizes="80px"
           />

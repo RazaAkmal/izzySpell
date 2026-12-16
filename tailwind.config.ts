@@ -60,7 +60,6 @@ const config: Config = {
       },
       backgroundImage: {
         'dashboard-background': "url('/images/BackgroundBlue.png')",
-        'profile-background': "url('/images/ProfileBackground.png')",
       },
       animation: {
         'wiggle': 'wiggle 0.6s ease-in-out',

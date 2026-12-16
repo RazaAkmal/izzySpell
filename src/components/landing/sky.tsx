@@ -30,20 +30,24 @@ export function SkyBackdrop() {
   );
 }
 
-/** Logo chip and "Back to home" link along the top of sky pages. */
-export function SkyHeader() {
+export type BackLink = { href: string; label: string } | null;
+
+/** Logo chip and a back link (home by default, none when null) along the top of sky pages. */
+export function SkyHeader({ back = { href: "/", label: "Back to home" } }: { back?: BackLink }) {
   return (
     <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 pt-4 md:px-8">
       <Link href="/" aria-label="IzzySpell home" className={cn("lp-chunk rounded-2xl bg-paper px-3 py-2 [--edge:rgba(19,35,91,0.15)]", focusRing)}>
         <Image src="/images/LandingPage/logo.png" alt="IzzySpell" width={1003} height={410} priority className="h-8 w-auto" sizes="80px" />
       </Link>
-      <Link
-        href="/"
-        className={cn("flex items-center gap-2 rounded-full px-3 py-2 text-lp-navy button-sm transition-colors duration-300 ease-brand hover:bg-paper/40", focusRing)}
-      >
-        <ArrowLeft size={16} weight="bold" aria-hidden="true" />
-        Back to home
-      </Link>
+      {back && (
+        <Link
+          href={back.href}
+          className={cn("flex items-center gap-2 rounded-full px-3 py-2 text-lp-navy button-sm transition-colors duration-300 ease-brand hover:bg-paper/40", focusRing)}
+        >
+          <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+          {back.label}
+        </Link>
+      )}
     </header>
   );
 }

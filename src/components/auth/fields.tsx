@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
+import { Radio, RadioGroup } from "@headlessui/react";
 import { CheckCircle, Eye, EyeSlash, WarningCircle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { useMascot } from "./mascot";
 import { authFocusRing } from "./styles";
-
 
 type FieldProps = {
   label: string;
@@ -182,5 +182,82 @@ export function FormAlert({ tone = "error", children }: { tone?: "error" | "succ
       <Icon size={20} weight="fill" className={cn("mt-0.5 shrink-0", tone === "error" ? "text-red-600" : "text-lp-greenDark")} aria-hidden="true" />
       <div>{children}</div>
     </div>
+  );
+}
+
+/** Row of toy style chips for picking one option, like age or grade. */
+export function ChipGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  error,
+  columns = "grid-cols-3 sm:grid-cols-6",
+}: {
+  label: string;
+  options: readonly T[];
+  value: string;
+  onChange: (v: T) => void;
+  error?: FieldError;
+  columns?: string;
+}) {
+  const id = useId();
+  const setMood = useMascot();
+  return (
+    <div className="flex flex-col gap-2">
+      <p id={`${id}-label`} className="title-4 text-lp-navy">
+        {label}
+      </p>
+      <RadioGroup
+        value={value}
+        onChange={(v: T) => {
+          onChange(v);
+          setMood("typing");
+        }}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={cn("grid gap-2", columns)}
+      >
+        {options.map((option) => (
+          <Radio
+            key={option}
+            value={option}
+            className={cn(
+              "group relative cursor-pointer rounded-2xl focus:outline-none",
+              "data-[focus]:ring-4 data-[focus]:ring-lp-blue/30 data-[focus]:ring-offset-2",
+            )}
+          >
+            <span className="absolute inset-0 translate-y-1 rounded-2xl bg-lp-navy/15 group-data-[checked]:bg-lp-yellowDark" aria-hidden="true" />
+            <span
+              className={cn(
+                "relative flex items-center justify-center rounded-2xl border-2 px-2 py-2 text-center body-5 transition-transform duration-300 ease-brand",
+                "border-lp-navy/15 bg-lp-cream text-lp-navy group-hover:-translate-y-0.5",
+                "group-data-[checked]:border-lp-yellowDark/40 group-data-[checked]:bg-lp-yellow group-data-[checked]:font-semibold group-data-[checked]:translate-y-0.5",
+              )}
+            >
+              {option}
+            </span>
+          </Radio>
+        ))}
+      </RadioGroup>
+      {error?.message && (
+        <p id={`${id}-error`} className="flex items-center gap-1 caption-1 text-red-600">
+          <WarningCircle size={16} weight="fill" className="shrink-0" aria-hidden="true" />
+          {error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The yellow toy button as a link, for "go somewhere next" actions. */
+export function ToyLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={cn("group relative block w-full rounded-full", authFocusRing)}>
+      <span className="absolute inset-0 translate-y-1.5 rounded-full bg-lp-yellowDark" aria-hidden="true" />
+      <span className="relative flex w-full items-center justify-center gap-2 rounded-full border-2 border-lp-navy/10 bg-lp-yellow px-3 py-3 text-lp-navy button-md transition-transform duration-300 ease-brand group-hover:-translate-y-0.5 group-active:translate-y-1.5">
+        {children}
+      </span>
+    </Link>
   );
 }

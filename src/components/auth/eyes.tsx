@@ -151,10 +151,12 @@ export function MascotEyes({ spec, mood, width, height }: { spec: EyeSpec; mood:
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={`${uid}-sclera`} x1="0" y1="0" x2="1" y2="1">
+        {/* Lit from the top left and shaded toward the rim, like the painted 3D eyes */}
+        <radialGradient id={`${uid}-sclera`} cx="0.38" cy="0.32" r="0.75">
           <stop offset="0" stopColor={spec.sclera[0]} />
+          <stop offset="0.55" stopColor={spec.sclera[0]} />
           <stop offset="1" stopColor={spec.sclera[1]} />
-        </linearGradient>
+        </radialGradient>
         <linearGradient id={`${uid}-skin`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={spec.skin[0]} />
           <stop offset="1" stopColor={spec.skin[1]} />

@@ -91,7 +91,7 @@ export default function PrivacyContent({ inline = false }: { inline?: boolean })
         <p>We use these service providers to run IzzySpell. Each receives only what it needs for its task:</p>
         <ul className="list-disc pl-6 space-y-1">
           <li>
-            <strong>Vercel</strong> - hosts the app and its server logs.
+            <strong>Vercel</strong> - hosts the app and its server logs, and stores optional profile pictures privately.
           </li>
           <li>
             <strong>Neon</strong> - hosts the database where account, profile and learning information is stored.
@@ -103,9 +103,6 @@ export default function PrivacyContent({ inline = false }: { inline?: boolean })
           </li>
           <li>
             <strong>Amazon Web Services (Textract)</strong> - receives photos of word lists to read the words from them.
-          </li>
-          <li>
-            <strong>Supabase</strong> - stores optional profile pictures.
           </li>
           <li>
             <strong>Resend</strong> - sends password reset emails; receives the account&apos;s email address, the
