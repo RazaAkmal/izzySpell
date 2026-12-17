@@ -6,31 +6,52 @@ import { VOICE_MAX_CHARS, voiceUrl, type VoiceStyle } from "./voiceConfig";
 // in time (no connection, signed out, server trouble) the device's own voice reads it instead,
 // so a child always hears the line. Only one line plays at a time.
 
-// Recordings that started a load, newest last; kept so a preloaded line plays straight away
-const loaded = new Map<string, HTMLAudioElement>();
-const KEEP = 80;
+// Recordings already downloaded, as in-memory files (url → object URL), oldest first, so a
+// line that was loaded ahead plays the moment it's needed
+const ready = new Map<string, string>();
+const KEEP = 200;
+// Lines waiting to be downloaded, a few at a time so the page itself stays quick
+const queue: string[] = [];
+const queued = new Set<string>();
+const AT_ONCE = 3;
+let active = 0;
 // How long a recording may take to start before the device voice takes over
 const WAIT_MS = 3000;
 
 let stopCurrent: (() => void) | null = null;
 
-function audioFor(url: string) {
-  let audio = loaded.get(url);
-  if (audio) loaded.delete(url);
-  else {
-    audio = new Audio();
-    audio.preload = "auto";
-    audio.src = url;
+function keep(url: string, objectUrl: string) {
+  ready.set(url, objectUrl);
+  if (ready.size > KEEP) {
+    const [oldest, file] = ready.entries().next().value!;
+    ready.delete(oldest);
+    URL.revokeObjectURL(file);
   }
-  loaded.set(url, audio);
-  if (loaded.size > KEEP) loaded.delete(loaded.keys().next().value!);
-  return audio;
 }
 
-/** Starts loading lines that are about to be said, e.g. the next lesson step. */
+function download() {
+  while (active < AT_ONCE && queue.length) {
+    const url = queue.shift()!;
+    active++;
+    fetch(url)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((file) => { if (file?.size) keep(url, URL.createObjectURL(file)); })
+      .catch(() => {})
+      .finally(() => { queued.delete(url); active--; download(); });
+  }
+}
+
+/** Starts downloading lines that are about to be said: the next lesson step, a list's words. */
 export function preloadVoice(texts: (string | undefined)[], style: VoiceStyle = "line") {
   if (typeof window === "undefined") return;
-  for (const t of texts) if (t && t.trim().length <= VOICE_MAX_CHARS) audioFor(voiceUrl(t, style));
+  for (const t of texts) {
+    if (!t || !t.trim() || t.trim().length > VOICE_MAX_CHARS) continue;
+    const url = voiceUrl(t, style);
+    if (ready.has(url) || queued.has(url)) continue;
+    queued.add(url);
+    queue.push(url);
+  }
+  download();
 }
 
 export function stopVoice() {
@@ -96,14 +117,15 @@ export function playVoice(text: string, { style = "line", rate = 0.92, pitch = 1
     };
 
     if (text.trim().length > VOICE_MAX_CHARS) return sayWithDeviceVoice();
+    // Played straight away (not after a download) because iPads only allow sound that starts
+    // inside the tap; a line that isn't downloaded yet streams from the server
     const url = voiceUrl(text, style);
-    audio = audioFor(url);
-    audio.currentTime = 0;
+    audio = new Audio(ready.get(url) ?? url);
     const startTimer = setTimeout(sayWithDeviceVoice, WAIT_MS);
     timers.push(startTimer);
     audio.onplaying = () => clearTimeout(startTimer);
     audio.onended = () => finish("done");
-    audio.onerror = () => { loaded.delete(url); sayWithDeviceVoice(); };
+    audio.onerror = sayWithDeviceVoice;
     audio.play().catch((e: unknown) => {
       // Sound is blocked until the child touches the page: the device voice would be too
       if (e instanceof DOMException && e.name === "NotAllowedError") finish("blocked");

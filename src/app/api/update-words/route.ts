@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSessionUserId } from "@/lib/requireSession";
 import { MAX_WORDS_PER_LIST, MAX_WORDS_ERROR } from "@/lib/limits";
 import { generateListExercises } from "@/app/actions/AiService";
+import { recordMissing } from "@/lib/voiceStore";
 
 export async function PATCH(req: Request) {
   try {
@@ -118,7 +119,7 @@ export async function PATCH(req: Request) {
       ];
 
       // Same as save-words: after the response, with the practice page as the fallback
-      after(() => generateListExercises(listId));
+      after(() => Promise.all([generateListExercises(listId), recordMissing(updatedWords.map((w) => w.word), "word")]));
 
       // Revalidate the path after the update
       revalidatePath("/lists");
