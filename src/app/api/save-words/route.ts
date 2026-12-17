@@ -5,6 +5,7 @@ import { generateAndSaveTimeDurations } from "@/lib/timeDurations";
 import { getSessionUserId } from "@/lib/requireSession";
 import { MAX_WORDS_PER_LIST, MAX_WORDS_ERROR } from "@/lib/limits";
 import { generateListExercises } from "@/app/actions/AiService";
+import { recordMissing } from "@/lib/voiceStore";
 
 // TODO: add per-user rate limiting to cap uploads per day.
 
@@ -65,10 +66,12 @@ export async function POST(req: Request) {
     // fail or are cut off, the practice page prepares them when the list is opened. The quiz
     // timer suggestions are a nice-to-have (QuizTimerModal can generate them on demand), and
     // the user's grade and age they need are read here too, keeping that read off the save.
+    // The words are recorded in the app's voice now too, so the first "hear the word" is instant.
     after(() =>
       Promise.all([
         generateListExercises(spellingList.id),
         suggestQuizTimes(userId, spellingList.id, words),
+        recordMissing(words, "word"),
       ])
     );
 

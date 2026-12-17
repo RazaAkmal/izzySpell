@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import OpenAI from "openai";
-import { VOICE_MODEL, VOICE_NAME, VOICE_STYLES, VOICE_VERSION, type VoiceStyle } from "./voiceConfig";
+import { VOICE_MAX_CHARS, VOICE_MODEL, VOICE_NAME, VOICE_STYLES, VOICE_VERSION, type VoiceStyle } from "./voiceConfig";
 
 // Server only: finds a line's recording in Blob, or records it with OpenAI and saves it, so
-// every line is paid for once. Used by /api/voice.
+// every line is paid for once. Used by /api/voice and scripts/record-voice.mjs.
 
 export const voicePath = (text: string, style: VoiceStyle) =>
   `voice/${VOICE_VERSION}/${style}/${createHash("sha256").update(text.trim()).digest("hex")}.mp3`;
@@ -43,4 +43,22 @@ export async function savedVoice(text: string, style: VoiceStyle): Promise<Reada
     } catch {}
   }
   return null;
+}
+
+/** Records the lines not saved yet, a few at a time, e.g. a new list's words. Never throws. */
+export async function recordMissing(texts: string[], style: VoiceStyle) {
+  const todo = [...new Set(texts.map((t) => t.trim()))].filter((t) => t && t.length <= VOICE_MAX_CHARS);
+  const queue = [...todo];
+  const worker = async () => {
+    for (let t = queue.shift(); t !== undefined; t = queue.shift()) {
+      try {
+        const saved = await savedVoice(t, style);
+        if (saved) await saved.cancel();
+        else await recordVoice(t, style);
+      } catch (error) {
+        console.error("Recording a voice line failed:", error);
+      }
+    }
+  };
+  if (process.env.OPENAI_API_KEY) await Promise.all([worker(), worker(), worker(), worker()]);
 }
