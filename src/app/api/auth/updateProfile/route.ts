@@ -5,6 +5,8 @@ import { auth } from '@/auth';
 import { firstProfileError, PROFILE_MESSAGES, updateProfileBodySchema } from '@/lib/profileValidation';
 import { AUTH_MESSAGES, parseParentEmailUpdate } from '@/lib/authValidation';
 import { CONSENT_VERSION } from '@/lib/consent';
+import { isOwnPhoto } from '@/lib/profilePhoto';
+import { del } from '@vercel/blob';
 
 // Only non-sensitive fields are sent back (no password hash, no card fields, and never
 // the email - not even when it was just added)
@@ -50,13 +52,30 @@ export async function PUT(req: Request) {
     return new Response(JSON.stringify({ error: emailUpdate.error }), { status: 400 });
   }
 
+  // Photos must be this account's own uploads (see src/lib/profilePhoto.ts).
+  // Anything else, like a link left over from the old storage, means no photo.
+  if (profileImage?.startsWith('profile/') && !isOwnPhoto(userId, profileImage)) {
+    return new Response(JSON.stringify({ error: PROFILE_MESSAGES.profileImageInvalid }), { status: 400 });
+  }
+  const nextImage = profileImage?.startsWith('profile/') ? profileImage : null;
+  const previousImage =
+    profileImage === undefined
+      ? null
+      : (await prisma.user.findUnique({ where: { id: userId }, select: { profileImage: true } }))?.profileImage ?? null;
+  // Once the new photo is saved, the replaced one is no longer needed
+  const removeReplacedPhoto = () => {
+    if (previousImage && previousImage !== nextImage && isOwnPhoto(userId, previousImage)) {
+      del(previousImage).catch((error) => console.error('Old profile photo cleanup failed:', error));
+    }
+  };
+
   const profileData = {
     firstName,
     lastName,
     age,
     grade,
     // Omitted = keep the stored image; empty = no image
-    ...(profileImage !== undefined && { profileImage: profileImage || null }),
+    ...(profileImage !== undefined && { profileImage: nextImage }),
     // The profile step alone completes onboarding (there is no card step anymore)
     profileUpdated: true,
   };
@@ -80,6 +99,7 @@ export async function PUT(req: Request) {
       }
       // Header/profile data is cached for 60s: clear it so the change shows immediately
       revalidateTag(userDetailsTag(userId));
+      removeReplacedPhoto();
       const updatedUser = await prisma.user.findUnique({ where: { id: userId }, select: PUBLIC_USER_SELECT });
       return new Response(JSON.stringify(updatedUser), { status: 200 });
     }
@@ -91,6 +111,7 @@ export async function PUT(req: Request) {
     });
 
     revalidateTag(userDetailsTag(userId));
+    removeReplacedPhoto();
     return new Response(JSON.stringify(updatedUser), { status: 200 });
   } catch (error) {
     console.error('Error updating profile:', error);

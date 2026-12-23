@@ -1,13 +1,11 @@
 "use client";
 import React from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
-import CustomButton from "@/components/HeadlessButton";
-import InputField from "@/components/Input";
-import PasswordToggleButton from "@/components/PasswordToggleButton";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { loginFormValues } from "@/lib/defination";
 import { authenticate } from "@/app/actions/authenticate";
-import { useSearchParams } from "next/navigation";
+import { AuthField, AuthSubmit, FormAlert, PasswordField } from "@/components/auth/fields";
+import { useMascot } from "@/components/auth/mascot";
 
 const LoginForm = () => {
   const searchParams = useSearchParams();
@@ -16,74 +14,46 @@ const LoginForm = () => {
     register,
     handleSubmit,
     formState: { errors },
-    watch,
   } = useForm<loginFormValues>({
     defaultValues: { name: userName },
   });
+  const setMood = useMascot();
   const [errorMessage, setErrorMessage] = React.useState("");
   const [isPending, setIsPending] = React.useState(false);
-  const [showPassword, setShowPassword] = React.useState(false);
 
   const onSubmit: SubmitHandler<loginFormValues> = async (data) => {
-    setErrorMessage('')
+    setErrorMessage("");
     setIsPending(true);
+    setMood("thinking");
     const formData = new FormData();
     formData.append("name", data.name);
     formData.append("password", data.password);
+    // On success the server action redirects, so only failures come back here
     const result = await authenticate(userName, formData);
     if (result) {
       setErrorMessage(result);
+      setMood("oops");
     }
     setIsPending(false);
   };
 
-  const name = watch("name");
-  const password = watch("password");
-
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4 w-full flex flex-col items-center"
-    >
-      <InputField
-        id="name"
-        register={register}
-        errors={errors}
-        fieldName="name"
-        type="text"
-        requiredValue={true}
-        placeholder="User Name"
+    <form onSubmit={handleSubmit(onSubmit, () => setMood("oops"))} noValidate className="flex flex-col gap-4">
+      <AuthField
+        label="Username"
+        autoComplete="username"
+        registration={register("name", { required: "Enter your username" })}
+        error={errors.name}
       />
-      <div className="relative w-full max-w-md">
-        <InputField
-          id="password"
-          register={register}
-          errors={errors}
-          fieldName="password"
-          requiredValue={true}
-          type={showPassword ? "text" : "password"}
-          placeholder="Password"
-          className="pr-10"
-        />
-        <PasswordToggleButton show={showPassword} onClick={() => setShowPassword((v) => !v)} />
-      </div>
-      <div className="w-full max-w-sm text-right text-darkBlue text-sm">
-        <Link href="/forgot-password" className="hover:underline">
-          Forgot Password?
-        </Link>
-      </div>
-      <div className="w-full max-w-md px-4">
-        <CustomButton
-          disabled={!name || !password}
-          loading={isPending}
-          type="submit"
-          label="Log in"
-          fullWidth
-        />
-      </div>
-      {errorMessage && (
-        <p className="text-sm text-red-500">{errorMessage}</p>
-      )}
+      <PasswordField
+        label="Password"
+        autoComplete="current-password"
+        labelAction={{ href: "/forgot-password", label: "Forgot password?" }}
+        registration={register("password", { required: "Enter your password" })}
+        error={errors.password}
+      />
+      {errorMessage && <FormAlert>{errorMessage}</FormAlert>}
+      <AuthSubmit label="Log in" loadingLabel="Logging in" loading={isPending} />
     </form>
   );
 };
