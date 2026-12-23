@@ -1,37 +1,39 @@
-'use client'
-import CustomButton from "@/components/HeadlessButton";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-export default function SuccessModal() {
-  const router = useRouter();
+"use client";
+import { useEffect } from "react";
+import { ArrowRight } from "@phosphor-icons/react";
+import { ToyLink } from "@/components/auth/fields";
+import { useMascot } from "@/components/auth/mascot";
+
+const CONFETTI_COLORS = ["#FFC93C", "#FF7AB6", "#4ADE8A", "#B39BFF", "#4FD8E8", "#FF9A4D"];
+
+/** Last step: celebrate, then off to the dashboard. */
+export default function SuccessModal({ onboarding }: { onboarding: boolean }) {
+  const setMood = useMascot();
+
+  useEffect(() => {
+    setMood("cheer");
+    // A burst of confetti for finishing setup, not for routine profile edits
+    if (!onboarding || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cancelled = false;
+    import("js-confetti").then(({ default: Confetti }) => {
+      if (!cancelled) new Confetti().addConfetti({ confettiColors: CONFETTI_COLORS, confettiNumber: 160 });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [onboarding, setMood]);
 
   return (
-    <div className="text-center">
-      <div className="flex justify-center mb-4">
-        <Image
-          src="/images/Success.svg"
-          alt="Success"
-          width={460}
-          height={427}
-        />
-      </div>
-      <p className="text-purple mt-1">
-        Now you can start using IzzySpell to learn and have fun.
+    <div className="flex flex-col gap-6">
+      <p className="body-3 text-lp-navy/80">
+        {onboarding
+          ? "Bring this week's spelling list and turn it into games and a quiz before test day."
+          : "Your changes are saved."}
       </p>
-      <div className="flex w-full justify-center">
-        <div className="w-full max-w-md px-4">
-          <CustomButton
-            onClick={(event)=> {
-              event.preventDefault();
-              router.push('/dashboard')}
-            }
-            className="border-white"
-            type="submit"
-            label="Start Learning"
-            fullWidth
-          />
-        </div>
-      </div>
+      <ToyLink href="/dashboard">
+        {onboarding ? "Start practicing" : "Back to dashboard"}
+        <ArrowRight size={18} weight="bold" aria-hidden="true" />
+      </ToyLink>
     </div>
   );
 }

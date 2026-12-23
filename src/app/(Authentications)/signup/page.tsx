@@ -1,37 +1,20 @@
-import React from "react";
+import type { Metadata } from "next";
+import AuthShell, { FooterLink } from "@/components/auth/AuthShell";
 import SignupForm from "./CreateAccount";
-import Link from "next/link";
-import Image from "next/image";
-export default function LoginPage() {
+
+export const metadata: Metadata = { title: "Create an account | IzzySpell" };
+
+export default function SignupPage() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-login-background bg-cover bg-center p-4">
-      <div className="bg-lightBlue flex flex-col items-center rounded-3xl shadow-lg p-10 max-w-screen-md w-full z-10">
-        <div className="relative flex items-center h-20 w-72 overflow-hidden">
-          <Image
-            src="/images/izzyLogo.svg"
-            alt="Logo"
-            width={300}
-            height={40}
-            className="mx-auto"
-          />
-        </div>
-        <div className="relative flex items-center h-20 w-72 overflow-hidden">
-          <Image
-            src="/images/titles/SignupTitle.svg"
-            alt="signup title"
-            width={300}
-            height={40}
-            className="mx-auto"
-          />
-        </div>
-        <SignupForm />
-        <p className="mt-4 text-center text-purple text-sm">
-          Already have an account?{" "}
-          <Link href="/sign-in" className="font-bold hover:underline">
-            Login
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell
+      sticker="New here?"
+      title="Create your account"
+      intro="Set up a login for your young speller. A grown up's email keeps the account safe."
+      greeting="Hi! I'm so happy you're here."
+      character="signup"
+      footer={<FooterLink prompt="Already have an account?" href="/sign-in" label="Log in" />}
+    >
+      <SignupForm />
+    </AuthShell>
   );
 }

@@ -8,7 +8,7 @@ export default function DraftBanner() {
   return (
     <div
       role="note"
-      className="w-full mb-6 rounded-xl border-2 border-dashed border-orange bg-orange/10 px-4 py-3 text-center font-bold text-darkOrange"
+      className="w-full rounded-2xl border-2 border-dashed border-lp-orangeDark bg-lp-orange/15 px-4 py-3 text-center font-display title-3 font-semibold text-lp-navy"
     >
       Draft - pending legal review
     </div>

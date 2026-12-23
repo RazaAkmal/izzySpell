@@ -1,34 +1,36 @@
 "use client";
-import InputField from "@/components/Input";
 import React, { useEffect, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import Image from "next/image";
-import { Radio, RadioGroup } from "@headlessui/react";
+import { Camera } from "@phosphor-icons/react";
 import { ProfileFormValues } from "@/lib/defination";
-import AgeGradeSelectionButton from "@/components/AgeGradeSelectionButton";
-import CustomButton from "@/components/HeadlessButton";
-import { supabase } from "@/app/utils/supabaseClient";
-import { v4 as uuidv4 } from 'uuid';
+import { photoSrc } from "@/lib/profilePhoto";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { AGE_OPTIONS, GRADE_OPTIONS, firstNameSchema, lastNameSchema } from "@/lib/profileValidation";
 import { AUTH_MESSAGES, emailSchema, normalizeEmail, zodFieldRule } from "@/lib/authValidation";
 import ConsentCheckbox from "@/components/ConsentCheckbox";
+import { AuthField, AuthSubmit, ChipGroup, FormAlert } from "@/components/auth/fields";
+import { useMascot } from "@/components/auth/mascot";
+import { authFocusRing } from "@/components/auth/styles";
+import { cn } from "@/lib/utils";
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
 
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg"];
+// Checked before shrinking; the uploaded file is only a few KB
 const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024;
 
-// Same options the server accepts (src/lib/profileValidation.ts)
-const ageOptions = AGE_OPTIONS;
-const gradeOptions = GRADE_OPTIONS;
 type Props = {
   onComplete: () => void,
-  userId: string | string[] | undefined; 
+  userId: string | string[] | undefined;
   userData: any
+  /** First visit after sign up (vs. "My Profile" later) */
+  onboarding: boolean;
 }
-const ProfileForm = ({onComplete, userId, userData}: Props) => {
+const ProfileForm = ({onComplete, userId, userData, onboarding}: Props) => {
   const [localImage, setLocalImage] = useState<string | null>(null); // Local preview image
   const [isPending, startTransition] = useTransition();
+  const setMood = useMascot();
   const {
     register,
     handleSubmit,
@@ -71,6 +73,7 @@ const ProfileForm = ({onComplete, userId, userData}: Props) => {
   const submitForm = async (data: ProfileFormValues) => {
     setSaving(true);
     setSaveError(null);
+    setMood("thinking");
     try {
       if (typeof userId === "string") {
         const response = await fetch("/api/auth/updateProfile", {
@@ -91,10 +94,12 @@ const ProfileForm = ({onComplete, userId, userData}: Props) => {
               : "We couldn't save your profile. Please try again."
           );
         }
-          onComplete()
+        setMood("idle");
+        onComplete();
       }
     } catch (error) {
       console.error("Profile update failed:", error);
+      setMood("oops");
       setSaveError(
         error instanceof TypeError
           ? "Couldn't reach the server. Please check your connection and try again."
@@ -128,235 +133,148 @@ const ProfileForm = ({onComplete, userId, userData}: Props) => {
 
     startTransition(async () => {
       try {
-        const uniqueFileName = `profile/${userId}_${uuidv4()}_${file.name}`;
-        const { data, error } = await supabase.storage
-          .from("izzyspell-bucket")
-          .upload(uniqueFileName, file, {
-            cacheControl: "3600",
-            upsert: false,
-          });
-
-        if (error) throw error;
-
-        const uploadedImageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${data.fullPath}`;
-        setValue("profileImage", uploadedImageUrl);
-        setLocalImage(null);
+        const photo = await shrinkImage(file);
+        const response = await fetch("/api/profile/photo", {
+          method: "POST",
+          headers: { "Content-Type": photo.type },
+          body: photo,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || typeof result.pathname !== "string") {
+          throw new Error(typeof result.error === "string" ? result.error : "Image upload failed. Please try again.");
+        }
+        // Saved to the profile together with the rest of the form
+        setValue("profileImage", result.pathname);
       } catch (error) {
-        // Covers both storage errors and network failures (e.g. storage unreachable)
+        // Covers storage errors, unreadable images and network failures
         console.error("File upload failed:", error);
         setLocalImage(null);
-        setUploadError("Image upload failed. Please try again.");
+        setUploadError(
+          error instanceof Error && !(error instanceof TypeError) ? error.message : "Image upload failed. Please try again."
+        );
       }
     });
   };
 
   return (
-    <form onSubmit={handleSubmit(submitForm)}>
-      <div className="flex justify-center">
-        <div className="relative flex items-center h-20 w-72">
+    <form onSubmit={handleSubmit(submitForm, () => setMood("oops"))} noValidate className="flex flex-col gap-6">
+      {/* Photo */}
+      <div className="flex items-center gap-4">
+        <div className="lp-chunk relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-paper bg-lp-cream [--edge:theme(colors.lp.pinkDark)]">
+          {/* Unoptimized: photos are private, and the image optimizer can't sign in */}
           <Image
-            src="/images/izzyLogo.svg"
-            alt="Logo"
-            width={300}
-            height={40}
-            className="mx-auto"
-          />
-        </div>
-      </div>
-      <div className="flex justify-center mb-6">
-        <Image
-          src="/images/titles/profileTitle.svg"
-          alt="Profile Title"
-          width={40}
-          height={20}
-          className="w-80"
-          priority={true}
-        />
-      </div>
-      <div className="flex gap-3 mb-6">
-        <div className="w-20 h-20 rounded-xl overflow-hidden mb-3">
-          <Image
-            src={localImage || profileImage || "/images/avatar.png"}
-            alt="User avatar"
+            src={localImage || photoSrc(profileImage) || "/images/avatar.png"}
+            alt="Profile photo"
             width={80}
             height={80}
-            className="object-cover w-full h-full"
+            unoptimized
+            className={cn("h-full w-full object-cover", isPending && "opacity-50")}
           />
         </div>
-        <div className="flex flex-col">
+        <div className="flex flex-col items-start gap-1">
           <label
             htmlFor="file-upload"
-            className="bg-green text-white text-sm px-4 py-1.5 rounded-lg mb-2 cursor-pointer"
+            className={cn(
+              "flex cursor-pointer items-center gap-2 rounded-full border-2 border-lp-navy/15 bg-lp-cream px-4 py-2 text-lp-navy button-sm transition-colors duration-300 ease-brand hover:border-lp-blue",
+              "has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-lp-blue/30 has-[:focus-visible]:ring-offset-2",
+            )}
           >
-            {isPending ? "Uploading..." : "Upload Image"}
+            <Camera size={18} weight="bold" aria-hidden="true" />
+            {isPending ? "Uploading..." : photoSrc(profileImage) ? "Change photo" : "Add a photo"}
+            <input
+              id="file-upload"
+              type="file"
+              accept={ALLOWED_IMAGE_TYPES.join(",")}
+              className="sr-only"
+              onChange={handleFileUpload}
+            />
           </label>
-          <input
-            id="file-upload"
-            type="file"
-            accept={ALLOWED_IMAGE_TYPES.join(",")}
-            className="hidden"
-            onChange={handleFileUpload}
-          />
-          <p className="text-xs text-gray-500">.png, .jpeg files up to 8 MB</p>
-          {uploadError && (
-            <p className="text-xs text-red-500 mt-1">{uploadError}</p>
-          )}
+          <p className="caption-5 text-lp-navy/70">Optional. .png or .jpeg up to 8 MB</p>
+          {uploadError && <p role="alert" className="caption-1 text-red-600">{uploadError}</p>}
         </div>
       </div>
-      <div className="flex gap-4 mb-4">
-        <InputField
-          id="firstName"
-          register={register}
-          errors={errors}
-          fieldName="firstName"
-          type="text"
-          requiredValue={true}
-          rules={{ validate: zodFieldRule(firstNameSchema) }}
-          placeholder="First Name"
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AuthField
+          label="First name"
+          autoComplete="given-name"
+          registration={register("firstName", { validate: zodFieldRule(firstNameSchema) })}
+          error={errors.firstName}
         />
-        <InputField
-          id="lastName"
-          register={register}
-          errors={errors}
-          fieldName="lastName"
-          type="text"
-          requiredValue={true}
-          rules={{ validate: zodFieldRule(lastNameSchema) }}
-          placeholder="Last Name"
+        <AuthField
+          label="Last name"
+          autoComplete="family-name"
+          registration={register("lastName", { validate: zodFieldRule(lastNameSchema) })}
+          error={errors.lastName}
         />
       </div>
-      <div className="mb-4">
-        <p className="text-sm font-medium text-gray-700 mb-2">
-          Please select your Age
-        </p>
-        <Controller
-          name="age"
-          control={control}
-          defaultValue=""
-          rules={{ required: "Please select your Age" }}
-          render={({ field }) => (
-            <>
-              <RadioGroup value={field.value} onChange={field.onChange}>
-                <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
-                  {ageOptions.map((age) => (
-                    <Radio key={age} value={age}>
-                      {({ checked }) => (
-                        <AgeGradeSelectionButton
-                          label={age}
-                          fullWidth={false}
-                          className={`px-3 py-1 rounded-md border w-full ${
-                            checked
-                              ? "bg-green text-white data-[hover]:bg-hoverGreen"
-                              : "bg-white !text-green border-green data-[hover]:!text-white data-[hover]:bg-hoverGreen"
-                          }`}
-                        />
-                      )}
-                    </Radio>
-                  ))}
-                </div>
-              </RadioGroup>
-              {errors.age && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.age.message}
-                </p>
-              )}
-            </>
-          )}
-        />
-      </div>
-      <div className="mb-6">
-        <p className="text-sm font-medium text-gray-700 mb-2">
-          Please select your Grade
-        </p>
-        <Controller
-          name="grade"
-          control={control}
-          defaultValue=""
-          rules={{ required: "Please select your Grade" }}
-          render={({ field }) => (
-            <>
-              <RadioGroup value={field.value} onChange={field.onChange}>
-                <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
-                  {gradeOptions.map((grade) => (
-                    <Radio key={grade} value={grade}>
-                      {({ checked }) => (
-                        <AgeGradeSelectionButton
-                          label={grade}
-                          fullWidth={false}
-                          className={`px-3 py-1 rounded-md border w-full ${
-                            checked
-                              ? "bg-green text-white data-[hover]:bg-hoverGreen"
-                              : "bg-white !text-green border-green data-[hover]:!text-white data-[hover]:bg-hoverGreen"
-                          }`}
-                        />
-                      )}
-                    </Radio>
-                  ))}
-                </div>
-              </RadioGroup>
-              {errors.grade && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.grade.message}
-                </p>
-              )}
-            </>
-          )}
-        />
-      </div>
+
+      <Controller
+        name="age"
+        control={control}
+        defaultValue=""
+        rules={{ required: "Please choose an age" }}
+        render={({ field }) => (
+          <ChipGroup label="Age" options={AGE_OPTIONS} value={field.value} onChange={field.onChange} error={errors.age} />
+        )}
+      />
+      <Controller
+        name="grade"
+        control={control}
+        defaultValue=""
+        rules={{ required: "Please choose a grade" }}
+        render={({ field }) => (
+          <ChipGroup label="Grade" options={GRADE_OPTIONS} value={field.value} onChange={field.onChange} error={errors.grade} />
+        )}
+      />
+
       {showAddParentEmail && (
-        <div className="mb-6">
-          <p className="text-sm font-medium text-gray-700 mb-1">Email</p>
-          <p className="text-xs text-gray-500 mb-2">
-            Add an email so a password reset link can be sent if the password is ever forgotten.
+        <fieldset className="flex flex-col gap-4 rounded-3xl border-2 border-dashed border-lp-navy/15 p-4">
+          <legend className="px-2 title-4 text-lp-navy">Grown up&apos;s email (optional)</legend>
+          <p className="-mt-2 caption-2 text-lp-navy/70">
+            Add one so a password reset link can be sent if the password is ever forgotten.
           </p>
-          <div className="flex flex-col gap-3 items-center">
-            <InputField
-              id="parentEmail"
-              register={register}
-              errors={errors}
-              fieldName="parentEmail"
-              type="text"
-              requiredValue={false}
-              placeholder="Email"
-              rules={{
-                validate: (value: string) => !parentEmailStarted() || zodFieldRule(emailSchema)(value),
-              }}
-            />
-            <InputField
-              id="confirmParentEmail"
-              register={register}
-              errors={errors}
-              fieldName="confirmParentEmail"
-              type="text"
-              requiredValue={false}
-              placeholder="Confirm Email"
-              rules={{
-                validate: (value: string) =>
-                  !parentEmailStarted() ||
-                  normalizeEmail(value) === normalizeEmail(getValues("parentEmail")) ||
-                  AUTH_MESSAGES.parentEmailsDoNotMatch,
-              }}
-            />
-            <ConsentCheckbox
-              registration={register("acceptedTerms", {
-                shouldUnregister: true,
-                validate: (value?: boolean) => !parentEmailStarted() || value === true || AUTH_MESSAGES.termsRequired,
-              })}
-              error={errors.acceptedTerms?.message}
-            />
-          </div>
-        </div>
+          <AuthField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            registration={register("parentEmail", {
+              validate: (value?: string) => !parentEmailStarted() || zodFieldRule(emailSchema)(value ?? ""),
+            })}
+            error={errors.parentEmail}
+          />
+          <AuthField
+            label="Confirm email"
+            type="email"
+            autoComplete="email"
+            registration={register("confirmParentEmail", {
+              validate: (value?: string) =>
+                !parentEmailStarted() ||
+                normalizeEmail(value ?? "") === normalizeEmail(getValues("parentEmail") ?? "") ||
+                AUTH_MESSAGES.parentEmailsDoNotMatch,
+            })}
+            error={errors.confirmParentEmail}
+          />
+          <ConsentCheckbox
+            playful
+            registration={register("acceptedTerms", {
+              shouldUnregister: true,
+              validate: (value?: boolean) => !parentEmailStarted() || value === true || AUTH_MESSAGES.termsRequired,
+            })}
+            error={errors.acceptedTerms?.message}
+          />
+        </fieldset>
       )}
       {showMaskedParentEmail && (
-        <div className="mb-6">
-          <p className="text-sm font-medium text-gray-700 mb-1">Email</p>
-          <p className="text-sm text-darkBlue">Email: {userData?.parentEmailMasked}</p>
-          <p className="text-xs text-gray-500 mt-1">
+        <div className="flex flex-col gap-1 rounded-2xl bg-lp-cream p-4">
+          <p className="title-4 text-lp-navy">Grown up&apos;s email</p>
+          <p className="body-3 text-lp-navy">{userData?.parentEmailMasked}</p>
+          <p className="caption-2 text-lp-navy/70">
             To change it, contact support
             {SUPPORT_EMAIL ? (
               <>
                 {" "}at{" "}
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold underline">
+                <a href={`mailto:${SUPPORT_EMAIL}`} className={cn("rounded font-semibold text-lp-blueDark underline", authFocusRing)}>
                   {SUPPORT_EMAIL}
                 </a>
               </>
@@ -365,25 +283,15 @@ const ProfileForm = ({onComplete, userId, userData}: Props) => {
           </p>
         </div>
       )}
-      {saveError && (
-        <p className="text-red-500 text-sm text-center mb-3">{saveError}</p>
-      )}
-      <div className="flex w-full justify-center">
-        <div className="w-full max-w-md px-4">
-          <CustomButton
-            disabled={isPending}
-            loading={saving}
-            className="border-white"
-            type="submit"
-            label="Next"
-            fullWidth
-          />
-        </div>
-      </div>
+      {saveError && <FormAlert>{saveError}</FormAlert>}
+      <AuthSubmit
+        label={onboarding ? "Next" : "Save profile"}
+        loadingLabel="Saving"
+        loading={saving}
+        disabled={isPending}
+      />
     </form>
   );
 };
 
 export default ProfileForm;
-
-

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { User } from "@prisma/client";
 import { getUserDetails } from "@/app/actions/getUserDetails";
 import { redirect } from "next/navigation";
+import { photoSrc } from "@/lib/profilePhoto";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -53,14 +54,16 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = async ({
             <div className="flex flex-row items-center gap-2 md:gap-3 flex-shrink-0">
               <div
                 className={`${
-                  !userData?.profileImage ? "bg-orange" : ""
+                  !photoSrc(userData?.profileImage) ? "bg-orange" : ""
                 } w-10 h-10 md:w-14 md:h-14 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0`}
               >
                 <Image
-                  src={userData?.profileImage || "/images/Profile.svg"}
+                  src={photoSrc(userData?.profileImage) || "/images/Profile.svg"}
                   alt="User avatar"
                   width={56}
                   height={56}
+                  // Private photo route; the image optimizer can't sign in
+                  unoptimized
                   className="w-full h-full rounded-full object-cover"
                 />
               </div>
